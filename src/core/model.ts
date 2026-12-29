@@ -1,3 +1,5 @@
+import type { NewFrameStyle } from './frames'
+
 export type SizeId = 'standard' | 'japanese'
 
 export const SIZES: Record<SizeId, { label: string; w: number; h: number }> = {
@@ -26,7 +28,9 @@ export interface TextStyle {
   indent: number // mm, primeira linha de cada parágrafo
 }
 
-export interface BoxStyle { fill: string; stroke: string; radius: number }
+export type Shape = 'rect' | 'circle' | 'diamond' | 'shield' | 'banner'
+export const SHAPES: Record<Shape, string> = { rect: 'Retângulo', circle: 'Círculo', diamond: 'Losango', shield: 'Escudo', banner: 'Faixa' }
+export interface BoxStyle { fill: string; stroke: string; radius: number; shape?: Shape }
 
 export type Layer =
   | (Box & { kind: 'text'; field: string; value: string; style: TextStyle; box: BoxStyle | null })
@@ -34,13 +38,14 @@ export type Layer =
   | (Box & { kind: 'icon'; icon: string; color: string })
   | (Box & { kind: 'box'; box: BoxStyle })
 
-export type FrameStyle = 'classico' | 'moderno' | 'pergaminho' | 'sombrio' | 'limpo'
+export type FrameStyle = 'classico' | 'moderno' | 'pergaminho' | 'sombrio' | 'limpo' | NewFrameStyle
 
 export interface Template {
   id: string
   name: string
   size: SizeId
-  frame: { style: FrameStyle; color: string; assetId: string | null }
+  /** `over`: a imagem enviada tem miolo transparente e vai por cima da arte. */
+  frame: { style: FrameStyle; color: string; assetId: string | null; over?: boolean }
   layers: Layer[]
   back: { color: string; title: string; assetId: string | null }
 }

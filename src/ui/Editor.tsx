@@ -1,7 +1,7 @@
 import { useState, type DragEvent, type PointerEvent } from 'react'
 import { ICONS } from '../core/icons'
-import { FONTS, SIZES, uid, type BoxStyle, type Layer, type SizeId, type Template, type TextStyle } from '../core/model'
-import { FRAMES, artLayer, panel, textLayer } from '../core/presets'
+import { FONTS, SHAPES, SIZES, uid, type BoxStyle, type Layer, type Shape, type SizeId, type Template, type TextStyle } from '../core/model'
+import { FRAMES, READY, artLayer, panel, textLayer } from '../core/presets'
 import { CardCanvas, Field, FileButton, toAssets, type Ctx } from './common'
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
@@ -91,6 +91,16 @@ export function Editor({ ctx, templateId, setTemplateId }: { ctx: Ctx; templateI
             {project.templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </Field>
+        <Field label="Adicionar modelo pronto">
+          <select value="" onChange={(e) => {
+            const made = READY[Number(e.target.value)].make(template.size)
+            update((p) => ({ ...p, templates: [...p.templates, made] }))
+            setTemplateId(made.id); setSelected(null)
+          }}>
+            <option value="" disabled>Escolher…</option>
+            {READY.map((r, i) => <option key={r.label} value={i}>{r.label}</option>)}
+          </select>
+        </Field>
         <div className="row">
           <button onClick={duplicate}>Duplicar</button>
           <button onClick={removeTemplate} disabled={project.templates.length === 1}>Excluir</button>
@@ -119,6 +129,11 @@ export function Editor({ ctx, templateId, setTemplateId }: { ctx: Ctx; templateI
           <Field label="Cor"><input type="color" value={template.frame.color} onChange={(e) => setTemplate((t) => ({ ...t, frame: { ...t.frame, color: e.target.value } }))} /></Field>
           <FileButton label="Enviar frame" accept="image/*" onFiles={(f) => upload(f, 'frame')} />
         </div>
+        {template.frame.assetId && (
+          <div className="checks">
+            <label><input type="checkbox" checked={!!template.frame.over} onChange={(e) => setTemplate((t) => ({ ...t, frame: { ...t.frame, over: e.target.checked } }))} /> Moldura por cima da arte (PNG com miolo transparente)</label>
+          </div>
+        )}
 
         <h3>Ícones</h3>
         <div className="icons">
@@ -243,6 +258,13 @@ function LayerProps({ layer, set }: { layer: Layer; set: (patch: Partial<Layer>)
           <label><input type="checkbox" checked={layer.style.autoFit} onChange={(e) => style({ autoFit: e.target.checked })} /> Ajustar à caixa</label>
         </div>
       </>}
+      {box && (
+        <Field label="Formato">
+          <select value={box.shape ?? 'rect'} onChange={(e) => setBox({ shape: e.target.value as Shape })}>
+            {Object.entries(SHAPES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </Field>
+      )}
       {layer.kind !== 'icon' && (
         <div className="row checks">
           {layer.kind !== 'box' && <label><input type="checkbox" checked={!!box} onChange={(e) => set({ box: e.target.checked ? panel() : null })} /> Fundo</label>}
