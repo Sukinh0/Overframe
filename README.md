@@ -14,7 +14,8 @@ npm run build    # gera a pasta dist/ (site estático)
 ## O que faz
 
 - Editor com arrastar e soltar: texto, imagem, caixa e ícones
-- Frames e ícones próprios do app, além dos que você enviar
+- 13 frames próprios (clássicos, celestiais e metálicos), 5 modelos prontos e selos em vários formatos
+- Envio dos seus frames e ícones; PNG com miolo transparente pode ir por cima da arte
 - Tamanhos japonês (59 × 86 mm) e standard (63 × 88 mm)
 - Texto com `{fogo}` (ícone), `**negrito**`, tópicos com `- `, recuo, justificado e ajuste automático à caixa
 - Importação de CSV/XLSX e lista com pré-visualização

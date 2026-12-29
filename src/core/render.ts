@@ -1,3 +1,4 @@
+import { NEW_FRAMES } from './frames'
 import { ICONS } from './icons'
 import { SIZES, slug, type Asset, type BoxStyle, type Card, type Layer, type Template } from './model'
 import { layout, parse } from './text'
@@ -30,8 +31,26 @@ function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
   ctx.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2)))
 }
 
+function shapePath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, box: BoxStyle) {
+  const cx = x + w / 2
+  const cy = y + h / 2
+  if (!box.shape || box.shape === 'rect') return rounded(ctx, x, y, w, h, box.radius)
+  ctx.beginPath()
+  if (box.shape === 'circle') ctx.ellipse(cx, cy, w / 2, h / 2, 0, 0, Math.PI * 2)
+  else if (box.shape === 'diamond') { ctx.moveTo(cx, y); ctx.lineTo(x + w, cy); ctx.lineTo(cx, y + h); ctx.lineTo(x, cy) }
+  else if (box.shape === 'shield') {
+    ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + h * 0.55)
+    ctx.quadraticCurveTo(x + w * 0.9, y + h * 0.85, cx, y + h)
+    ctx.quadraticCurveTo(x + w * 0.1, y + h * 0.85, x, y + h * 0.55)
+  } else {
+    const n = Math.min(h / 2, w / 6)
+    ctx.moveTo(x + n, y); ctx.lineTo(x + w - n, y); ctx.lineTo(x + w, cy); ctx.lineTo(x + w - n, y + h); ctx.lineTo(x + n, y + h); ctx.lineTo(x, cy)
+  }
+  ctx.closePath()
+}
+
 function drawBox(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, box: BoxStyle) {
-  rounded(ctx, x, y, w, h, box.radius)
+  shapePath(ctx, x, y, w, h, box)
   if (box.fill) { ctx.fillStyle = box.fill; ctx.fill() }
   if (box.stroke) { ctx.strokeStyle = box.stroke; ctx.lineWidth = 0.3; ctx.stroke() }
 }
@@ -66,6 +85,7 @@ function drawFrame(ctx: CanvasRenderingContext2D, style: Template['frame']['styl
     rounded(ctx, inset, inset, w - 2 * inset, h - 2 * inset, r)
     ctx.strokeStyle = c; ctx.lineWidth = width; ctx.stroke()
   }
+  if (style in NEW_FRAMES) return NEW_FRAMES[style as keyof typeof NEW_FRAMES](ctx, color, w, h, b)
   if (style === 'classico') {
     fill(color); line(1.6, '#f3e2b3', 0.7); line(2.8, '#4a3718', 0.35, 1.4)
   } else if (style === 'moderno') {
@@ -132,9 +152,15 @@ export function renderFront(canvas: HTMLCanvasElement, template: Template, card:
   const ctx = prepare(canvas, w, h, bleed, pxPerMm)
   const frameAsset = template.frame.assetId ? images.get(template.frame.assetId) : undefined
   drawFrame(ctx, template.frame.style, template.frame.color, w, h, bleed)
-  if (frameAsset) drawImageFit(ctx, frameAsset, -bleed, -bleed, w + 2 * bleed, h + 2 * bleed, 'cover')
+  const drawAsset = () => frameAsset && drawImageFit(ctx, frameAsset, -bleed, -bleed, w + 2 * bleed, h + 2 * bleed, 'cover')
+  // Moldura transparente: artes primeiro, depois a moldura, depois textos e selos.
+  const over = !!frameAsset && !!template.frame.over
+  if (!over) drawAsset()
+  const layers = over ? [...template.layers].sort((a, b) => Number(b.kind === 'art') - Number(a.kind === 'art')) : template.layers
+  const arts = over ? template.layers.filter((l) => l.kind === 'art').length : -1
 
-  for (const layer of template.layers) {
+  for (const [index, layer] of layers.entries()) {
+    if (index === arts) drawAsset()
     const [x, y, lw, lh] = [layer.x * w / 100, layer.y * h / 100, layer.w * w / 100, layer.h * h / 100]
     if (layer.kind === 'box') drawBox(ctx, x, y, lw, lh, layer.box)
     else if (layer.kind === 'icon') {
@@ -152,6 +178,7 @@ export function renderFront(canvas: HTMLCanvasElement, template: Template, card:
       drawText(ctx, layer, text, x, y, lw, lh, w / 63, assets, images)
     }
   }
+  if (arts === layers.length) drawAsset()
 }
 
 export function renderBack(canvas: HTMLCanvasElement, template: Template, images: Images, pxPerMm: number, bleed = 0) {
